@@ -176,6 +176,7 @@ target_sources(
 target_link_libraries(
   ${project.TARGET_BASENAME}_app_test
   PRIVATE
+  ${project.TARGET_BASENAME}_san_hook_obj
   ${project.TARGET_BASENAME}_common
   ${project.TARGET_BASENAME}_core_private_test
   ${project.TARGET_BASENAME}_core

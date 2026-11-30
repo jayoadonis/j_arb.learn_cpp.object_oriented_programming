@@ -29,9 +29,25 @@ set(
 list(
   FILTER project.SRC_MAIN_CXX_PRIVATE_ENTRYPOINT_SET
   INCLUDE REGEX "${project.REGEX_ENTRYPOINT_FILENAME}")
+set(
+  project.SRC_MAIN_CXX_PRIVATE_SAN_HOOK_SET
+  "${project.SRC_MAIN_CXX_PRIVATE_IMPL_SET}")
+list(
+  FILTER project.SRC_MAIN_CXX_PRIVATE_SAN_HOOK_SET
+  INCLUDE REGEX ".*/san_hook\\.(cc|cpp|cxx)$")
+
 list(
   FILTER project.SRC_MAIN_CXX_PRIVATE_IMPL_SET
-  EXCLUDE REGEX "${project.REGEX_ENTRYPOINT_FILENAME}")
+  EXCLUDE REGEX "(${project.REGEX_ENTRYPOINT_FILENAME}|.*/san_hook\\.(cc|cpp|cxx)$)")
+
+add_library(${project.TARGET_BASENAME}_san_hook_obj OBJECT
+  EXCLUDE_FROM_ALL)
+
+if(project.SRC_MAIN_CXX_PRIVATE_SAN_HOOK_SET)
+  target_sources(${project.TARGET_BASENAME}_san_hook_obj
+    PRIVATE
+    ${project.SRC_MAIN_CXX_PRIVATE_SAN_HOOK_SET})
+endif()
 
 # REM: [x]; resources UTILITY
 add_custom_target(
@@ -175,7 +191,7 @@ if(${project.TARGET_BASENAME_UP}_BUILD_HHO)
       PATTERN "*.cc"
       PATTERN "*.cxx"
       PATTERN "*.cpp"
-      REGEX "${project.REGEX_ENTRYPOINT_FILENAME}" EXCLUDE)
+      REGEX "((${project.REGEX_ENTRYPOINT_FILENAME})|(.*/san_hook\\.(cc|cxx|cpp)$))" EXCLUDE)
     install(
       TARGETS ${project.TARGET_BASENAME}_core
       RUNTIME_DEPENDENCY_SET
@@ -259,6 +275,7 @@ else()
   set_target_properties(
     ${project.TARGET_BASENAME}_core
     PROPERTIES
+
     # DEBUG_POSTFIX "d"
     CXX_EXTENSIONS OFF
     LINKER_LANGUAGE "CXX"
@@ -325,11 +342,10 @@ else()
   endif()
 endif()
 
-if(TARGET ${project.TARGET_BASENAME}_core)
-  enable_target_sanitizers(
-    ${project.TARGET_BASENAME}_core ${project.TARGET_BASENAME_UP})
-endif()
-
+# if(TARGET ${project.TARGET_BASENAME}_core)
+# enable_target_sanitizers(
+# ${project.TARGET_BASENAME}_core ${project.TARGET_BASENAME_UP})
+# endif()
 if(TARGET ${project.TARGET_BASENAME}_resources)
   add_dependencies(
     ${project.TARGET_BASENAME}_core
@@ -376,6 +392,7 @@ if(${project.TARGET_BASENAME_UP}_BUILD_APP)
   target_link_libraries(
     ${project.TARGET_BASENAME}_app
     PRIVATE
+    ${project.TARGET_BASENAME}_san_hook_obj
     ${project.TARGET_BASENAME}_common
     ${project.TARGET_BASENAME}_core)
 
