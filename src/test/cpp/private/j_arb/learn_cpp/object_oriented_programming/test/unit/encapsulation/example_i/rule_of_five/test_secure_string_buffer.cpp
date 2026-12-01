@@ -30,7 +30,7 @@ TEST_CASE("ENCAPSULATION EXAMPLE_I RULE_OF_FIVE TEST_SECURE_STRING_BUFFER", "[un
     CHECK(ssb1.view() == "ID_123");
     CHECK(id_copy == "ID_123");
 
-    std::string id_move = std::move(ssb1).extract();
+    std::string id_move{std::move(ssb1).extract()};
 
     CHECK(ssb1.view() == "");
     CHECK(id_move == "ID_123");
