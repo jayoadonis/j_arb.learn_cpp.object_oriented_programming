@@ -49,31 +49,36 @@ j_arb.learn_cpp.object_oriented_programming/
 |--- cmake/
 |--- conan/
 |   \--- profile/
+|       |--- universal/
+|       |   |--- x86_64-win-gnu_ucrt-ninja_mc.ini [/]
+|       |   \--- x86_64-win-llvm_ucrt-ninja_mc.ini [/]
 |       |--- native/
-|       |   |--- x86_64-windows-vs-msvc.ini [/]
-|       |   |--- x86-windows-vs-msvc.ini    [/]
-|       |   |--- [ x86_64-windows-vs-clang_cl.ini ]
-|       |   |--- [ x86_64-windows-vs-clang.ini ]
-|       |   |--- [ x86_64-windows-vs-gcc.ini ]
-|       |   |--- x86_64-windows-ninja_mc-clang_cl.ini
-|       |   |--- x86_64-windows-ninja-clang_cl.ini
-|       |   |--- x86_64-windows-ninja_mc-clang.ini  [/]
-|       |   |--- x86_64-windows-ninja-clang.ini     [/]
-|       |   |--- x86_64-windows-makefiles-clang.ini
-|       |   |--- x86_64-linux-ninja_mc-clang.ini
-|       |   |--- x86_64-linux-ninja-clang.ini
-|       |   |--- x86_64-linux-makefiles-clang.ini
-|       |   |--- armv7-rasp-makefiles-clang.ini
-|       |   |--- armv7-rasp-ninja-clang.ini
-|       |   \--- armv7-rasp-ninja_mc-clang.ini
+|       |   |--- x86_64-win-msvc_ucrt-vs.ini [/]
+|       |   |--- x86-win-msvc_ucrt-vs.ini [/]
+|       |   |--- x86_64-windows-msvc-vs.ini [/]
+|       |   |--- x86-windows-msvc-vs.ini    [/]
+|       |   |--- [ x86_64-windows-clang_cl-vs.ini ]
+|       |   |--- [ x86_64-windows-clang-vs.ini ]
+|       |   |--- [ x86_64-windows-gcc-vs.ini ]
+|       |   |--- x86_64-windows-clang_cl-ninja_mc.ini
+|       |   |--- x86_64-windows-clang_cl-ninja.ini
+|       |   |--- x86_64-windows-clang-ninja_mc.ini  [/]
+|       |   |--- x86_64-windows-clang-ninja.ini     [/]
+|       |   |--- x86_64-windows-clang-makefiles.ini
+|       |   |--- x86_64-linux-clang-ninja_mc.ini
+|       |   |--- x86_64-linux-clang-ninja.ini
+|       |   |--- x86_64-linux-clang-makefiles.ini
+|       |   |--- armv7-rasp-clang-makefiles.ini
+|       |   |--- armv7-rasp-clang-ninja.ini
+|       |   \--- armv7-rasp-clang-ninja_mc.ini
 |       \--- cross/
-|           |--- x86_64-windows-cross-x86_64-linux-ninja-clang.ini
-|           |--- x86_64-windows-cross-x86_64-linux-ninja_mc-clang.ini
-|           |--- x86_64-linux-cross-x86_64-windows-ninja-clang.ini
-|           |--- x86_64-linux-cross-x86_64-windows-ninja_mc-clang.ini
-|           |--- x86_64-linux-cross-armv7-rasp-makefiles-clang.ini
-|           |--- x86_64-linux-cross-armv7-rasp-ninja-clang.ini
-|           \--- x86_64-linux-cross-armv7-rasp-ninja_mc-clang.ini
+|           |--- x86_64-windows-cross-x86_64-linux-clang-ninja.ini
+|           |--- x86_64-windows-cross-x86_64-linux-clang-ninja_mc.ini
+|           |--- x86_64-linux-cross-x86_64-windows-clang-ninja.ini
+|           |--- x86_64-linux-cross-x86_64-windows-clang-ninja_mc.ini
+|           |--- x86_64-linux-cross-armv7-rasp-clang-makefiles.ini
+|           |--- x86_64-linux-cross-armv7-rasp-clang-ninja.ini
+|           \--- x86_64-linux-cross-armv7-rasp-clang-ninja_mc.ini
 |--- out/
 |   |--- build/
 |   |--- install/
@@ -171,17 +176,17 @@ cmake -S . -B out/build `
 ```ps
 conan install . `
     --build missing `
-    -pr conan/profile/native/x86_64-windows-vs-msvc.ini `
+    -pr conan/profile/native/x86_64-windows-msvc-vs.ini `
     -s build_type=Debug
 
-cmake -S . -B out/build/x86_64-windows-vs-msvc `
+cmake -S . -B out/build/x86_64-windows-msvc-vs `
     -G "Visual Studio 17 2022"
-    -DCMAKE_TOOLCHAIN_FILE="./out/build/x86_64-windows-vs-msvc/generators/conan_toolchain.cmake"
+    -DCMAKE_TOOLCHAIN_FILE="./out/build/x86_64-windows-msvc-vs/generators/conan_toolchain.cmake"
 
-cmake --build out/bulid/x86_64-windows-vs-msvc `
+cmake --build out/bulid/x86_64-windows-msvc-vs `
     --config Debug
 
-ctest --test-dir out/build/x86_64-windows-vs-msvc `
+ctest --test-dir out/build/x86_64-windows-msvc-vs `
     -C Debug -V [-LE "^\.unit"]
 ```
 
@@ -189,15 +194,15 @@ ctest --test-dir out/build/x86_64-windows-vs-msvc `
 ```ps
 conan install . `
     --build missing `
-    -pr conan/profile/native/x86_64-windows-vs-msvc.ini `
+    -pr conan/profile/native/x86_64-windows-msvc-vs.ini `
     -s build_type=Debug
 
-cmake --preset conan-x86_64-windwos-vs-msvc
+cmake --preset conan-x86_64-windwos-msvc-vs
 
 cmake --build `
-    --preset conan-x86_64-windows-vs-msvc-debug
+    --preset conan-x86_64-windows-msvc-vs-debug
 
-ctest --preset conan-x86_64-windows-vs-msvc-debug `
+ctest --preset conan-x86_64-windows-msvc-vs-debug `
     -V [-LE "^\.unit"]
 ```
 
