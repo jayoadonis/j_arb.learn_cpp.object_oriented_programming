@@ -13,8 +13,8 @@ namespace j_arb::learn_cpp::object_oriented_programming::
     public: explicit PlayableCharacter(
       std::string_view id = "",
       std::string_view code_name = ""
-    ) : m_id(nullptr), m_id_cap(0u), 
-      m_code_name(nullptr), m_code_name_cap(0u) 
+    ) : m_id(nullptr), m_id_cap(0u),
+      m_code_name(nullptr), m_code_name_cap(0u)
     {
       this->set_id(id);
       this->set_code_name(code_name);
@@ -29,9 +29,9 @@ namespace j_arb::learn_cpp::object_oriented_programming::
     }
     //REM: [2] Move Ctor
     public: explicit PlayableCharacter(
-      PlayableCharacter && other
+      PlayableCharacter&& other
     ) : m_id(other.m_id), m_id_cap(other.m_id_cap),
-      m_code_name(other.m_code_name), 
+      m_code_name(other.m_code_name),
       m_code_name_cap(other.m_code_name_cap)
     {
       other.m_id = nullptr;
@@ -53,9 +53,9 @@ namespace j_arb::learn_cpp::object_oriented_programming::
     }
     //REM: [4] Copy Assignment Operator
     public: PlayableCharacter& operator=(
-      PlayableCharacter const& other ) 
+      PlayableCharacter const& other)
     {
-      if(this != &other)
+      if (this != &other)
       {
         this->set_id(other.get_id());
         this->m_id_cap = other.m_id_cap;
@@ -66,9 +66,9 @@ namespace j_arb::learn_cpp::object_oriented_programming::
     }
     //REM: [5] Move Assignment Operator
     public: PlayableCharacter& operator=(
-      PlayableCharacter && other )
+      PlayableCharacter&& other)
     {
-      if(this != &other)
+      if (this != &other)
       {
         this->m_id = other.m_id;
         other.m_id = nullptr;
@@ -84,12 +84,13 @@ namespace j_arb::learn_cpp::object_oriented_programming::
     }
     public: void set_id(std::string_view in_id)
     {
-      if(in_id.empty() || in_id.data() == nullptr)
+      if (in_id.empty() || in_id.data() == nullptr)
       {
         this->clear_id();
         return;
       }
-      if(this->m_id != nullptr 
+      //REM: WARNING: current{ TC: O(N) }, alternative{ TC: O(1) `check both address & len }`
+      if (this->m_id != nullptr
         && this->m_id == in_id)
       {
         return;
@@ -97,7 +98,7 @@ namespace j_arb::learn_cpp::object_oriented_programming::
 
       std::size_t in_len = in_id.size();
 
-      if(this->m_id != nullptr 
+      if (this->m_id != nullptr
         && this->m_id_cap > in_len)
       {
         std::memmove(
@@ -115,7 +116,9 @@ namespace j_arb::learn_cpp::object_oriented_programming::
 
       char* new_buff = new char[new_cap];
 
-      std::copy_n(in_id.data(), in_len, new_buff);
+      std::copy_n(
+        in_id.data(), in_len, new_buff
+      );
       new_buff[in_len] = '\0';
 
       this->clear_id();
@@ -127,7 +130,7 @@ namespace j_arb::learn_cpp::object_oriented_programming::
       return this->m_id
         ? this->m_id : std::string_view{};
     }
-    public: std::string get_id() &&
+    public: std::string get_id()&&
     {
       return std::string(this->get_id());
     }
@@ -141,19 +144,19 @@ namespace j_arb::learn_cpp::object_oriented_programming::
     public: void set_code_name(
       std::string_view in_code_name
     ) {
-      if(in_code_name.empty() 
+      if (in_code_name.empty()
         || in_code_name.data() == nullptr)
       {
         this->clear_code_name();
         return;
       }
-      if(this->m_code_name != nullptr
+      if (this->m_code_name != nullptr
         && this->m_code_name == in_code_name)
       {
         return;
       }
       std::size_t in_len = in_code_name.size();
-      if(this->m_code_name != nullptr
+      if (this->m_code_name != nullptr
         && this->m_code_name_cap > in_len)
       {
         std::memmove(
@@ -184,7 +187,7 @@ namespace j_arb::learn_cpp::object_oriented_programming::
       return this->m_code_name
         ? this->m_code_name : std::string_view{};
     }
-    public: std::string get_code_name() &&
+    public: std::string get_code_name()&&
     {
       return std::string(this->get_code_name());
     }
