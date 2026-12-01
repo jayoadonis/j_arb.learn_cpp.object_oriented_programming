@@ -24,8 +24,8 @@ namespace j_arb::learn_cpp::object_oriented_programming::
     //REM: [2] Move Ctor
     public: SecureStringBuffer(SecureStringBuffer&& other) noexcept
       : m_ptr(std::exchange(other.m_ptr, nullptr)),
-      m_len(std::exchange(other.m_len, 0)),
-      m_cap(std::exchange(other.m_cap, 0)) {
+      m_len(std::exchange(other.m_len, 0u)),
+      m_cap(std::exchange(other.m_cap, 0u)) {
     }
 
     //REM: [3] Dtor
@@ -46,8 +46,8 @@ namespace j_arb::learn_cpp::object_oriented_programming::
       if (this != &other) {
         this->clear();
         m_ptr = std::exchange(other.m_ptr, nullptr);
-        m_len = std::exchange(other.m_len, 0);
-        m_cap = std::exchange(other.m_cap, 0);
+        m_len = std::exchange(other.m_len, 0u);
+        m_cap = std::exchange(other.m_cap, 0u);
       }
       return *this;
     }
@@ -58,8 +58,8 @@ namespace j_arb::learn_cpp::object_oriented_programming::
         std::fill_n(m_ptr, m_cap, '\0');
         delete[] m_ptr;
         m_ptr = nullptr;
-        m_len = 0;
-        m_cap = 0;
+        m_len = 0u;
+        m_cap = 0u;
       }
     }
 
