@@ -2,7 +2,6 @@
 #include <iostream>
 #include "j_arb/learn_cpp/object_oriented_programming/export.h"
 #include "j_arb/learn_cpp/object_oriented_programming/App.h"
-#include "j_arb/learn_cpp/object_oriented_programming/encapsulation/example_ii/PlayableCharacter.h"
 
 namespace j_arb::learn_cpp::object_oriented_programming {
 
@@ -42,13 +41,6 @@ namespace j_arb::learn_cpp::object_oriented_programming {
   OBJECT_ORIENTED_PROGRAMMING_API_INLINE
     std::string App::get_title() const
   {
-
-    object_oriented_programming::encapsulation::
-      example_ii::PlayableCharacter p_char;
-
-    std::cout << "<1> " << p_char.get_id() << "\n";
-    std::cout << "<1> " << p_char.get_name() << "\n";
-
     return this->m_title;
   }
 
