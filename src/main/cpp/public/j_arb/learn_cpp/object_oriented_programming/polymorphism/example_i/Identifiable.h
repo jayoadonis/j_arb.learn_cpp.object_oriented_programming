@@ -6,7 +6,7 @@
 namespace j_arb::learn_cpp::object_oriented_programming::
   polymorphism::example_i
 {
-  //REM: interface (can-do)
+  //REM: (can-do) interface 
   class Identifiable
   {
     protected: explicit Identifiable() noexcept = default;

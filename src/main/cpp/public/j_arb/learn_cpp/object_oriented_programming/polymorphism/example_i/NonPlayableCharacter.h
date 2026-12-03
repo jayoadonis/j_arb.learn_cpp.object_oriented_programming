@@ -5,6 +5,7 @@
 namespace j_arb::learn_cpp::object_oriented_programming::
   polymorphism::example_i
 {
+  //REM: (is-a) concrete
   class NonPlayableCharacter : public Character
   {
     using Character::Character;
