@@ -9,7 +9,7 @@ namespace j_arb::learn_cpp::object_oriented_programming::
   //REM: interface (can-do)
   class Identifiable
   {
-    protected: explicit Identifiable() = default;
+    protected: explicit Identifiable() noexcept = default;
     public: virtual ~Identifiable() = default;
 
     protected: Identifiable(
