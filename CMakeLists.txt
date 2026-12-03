@@ -52,6 +52,7 @@ set(project.REGEX_ENTRYPOINT_FILENAME
 if(WIN32)
   set(project.PATH_SEP ";")
   set(project.REGEX_SYSTEM_PRECOMPILED_RUNTIME_DEPENDENCIES
+    ".*asan.*\\.dll" #[ clang_rt.asan_dynamic-${_asan_arch}.dll ]#
     "^libc[+][+]\\.dll"
     "^ext-ms-.*\\.dll"
     "^[Kk][Ee][Rr][Nn][Ee][Ll]32\\.dll"
