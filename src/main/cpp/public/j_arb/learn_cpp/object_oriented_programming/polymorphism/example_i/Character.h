@@ -6,7 +6,7 @@ namespace j_arb::learn_cpp::object_oriented_programming::
   polymorphism::example_i
 {
   //REM: concrete
-  class Character : public virtual Identifiable
+  class Character : public Identifiable
   {
     // public: explicit Character() noexcept : Identifiable()
     // {
@@ -14,8 +14,7 @@ namespace j_arb::learn_cpp::object_oriented_programming::
     public: explicit Character(
       std::string in_id,
       std::string in_code_name
-    ) : Identifiable(),
-        m_id(std::move(in_id)),
+    ) : m_id(std::move(in_id)),
         m_code_name(std::move(in_code_name))
     { 
     }
