@@ -12,6 +12,44 @@ TEST_CASE("POLYMORPHISM EXAMPLE_I TEST_CHARACTER", "[unit]")
   using namespace j_arb::learn_cpp::object_oriented_programming::
     polymorphism::example_i;
 
+  SECTION("DIRECT_INITIALIZATION_COVERT_CTOR")
+  {
+    Character c0{"ID_0", "c0"};
+
+    PlayableCharacter pc1{"ID_1", "c1"};
+
+    NonPlayableCharacter npc3{"ID_2", "c2"};
+
+    CHECK(c0.get_id() == "ID_0");
+    CHECK(c0.get_code_name() == "c0");
+
+    CHECK(pc1.get_id() == "ID_1");
+    CHECK(pc1.get_code_name() == "c1");
+    
+    CHECK(npc3.get_id() == "ID_2");
+    CHECK(npc3.get_code_name() == "c2");
+  }
+
+  SECTION("INDIRECT_INTIALIZATION_COPY_THEN_MOVE PRIOR_CXX17, otherwise RVO")
+  {
+    Character c0 = Character{"ID_0", "c0"};
+
+    PlayableCharacter pc1 
+      = PlayableCharacter{"ID_1", "c1"};
+
+    NonPlayableCharacter npc2 
+      = NonPlayableCharacter{"ID_2", "c2"}; 
+
+    CHECK(c0.get_id() == "ID_0");
+    CHECK(c0.get_code_name() == "c0");
+
+    CHECK(pc1.get_id() == "ID_1");
+    CHECK(pc1.get_code_name() == "c1");
+
+    CHECK(npc2.get_id() == "ID_2");
+    CHECK(npc2.get_code_name() == "c2");
+  }
+
   SECTION("STACK_POLYMORPHISM")
   {
     PlayableCharacter pc1{"ID_1", "pc1"};

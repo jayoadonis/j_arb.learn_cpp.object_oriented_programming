@@ -7,6 +7,7 @@ namespace j_arb::learn_cpp::object_oriented_programming::
 {
   class NonPlayableCharacter : public Character
   {
+    using Character::Character;
     public: explicit NonPlayableCharacter(
       std::string in_id
     ) : Character(
