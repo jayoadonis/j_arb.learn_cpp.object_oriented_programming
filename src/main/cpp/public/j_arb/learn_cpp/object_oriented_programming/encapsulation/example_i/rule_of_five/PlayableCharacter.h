@@ -70,14 +70,16 @@ namespace j_arb::learn_cpp::object_oriented_programming::
     {
       if (this != &other)
       {
+        this->clear_id();
         this->m_id = other.m_id;
-        other.m_id = nullptr;
         this->m_id_cap = other.m_id_cap;
+        other.m_id = nullptr;
         other.m_id_cap = 0u;
 
+        this->clear_code_name();
         this->m_code_name = other.m_code_name;
-        other.m_code_name = nullptr;
         this->m_code_name_cap = other.m_code_name_cap;
+        other.m_code_name = nullptr;
         other.m_code_name_cap = 0u;
       }
       return *this;
