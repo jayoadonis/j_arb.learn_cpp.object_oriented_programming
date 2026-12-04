@@ -39,4 +39,16 @@ TEST_CASE("POLYMORPHISM EXAMPLE_I TEST_IDENTIFIABLE", "[unit]")
     delete id1;
     delete id0;
   }
+  
+  SECTION("STACK_POLYMORPHISM PRVALUE_EXTEND_LIFE")
+  {
+    Identifiable&& c0 = Character{"ID_0", "c0"};
+    CHECK(c0.get_id() == "ID_0");
+
+    Identifiable&& c1 = PlayableCharacter{"ID_1", "c1"};
+    CHECK(c1.get_id() == "ID_1");
+
+    Identifiable&& c2 = NonPlayableCharacter{"ID_2"};
+    CHECK(c2.get_id() == "ID_2");
+  }
 }
