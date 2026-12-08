@@ -4,6 +4,7 @@
 #include <string>
 
 #include "./Identifiable.h"
+#include "./EHealthEffect.h"
 
 namespace j_arb::learn_cpp::object_oriented_programming::abstraction::example_i
 {
@@ -13,7 +14,8 @@ namespace j_arb::learn_cpp::object_oriented_programming::abstraction::example_i
     public: explicit AbstractCharacter(
       std::string id, std::string code_name
     ) : m_id(std::move(id)), 
-        m_code_name(std::move(code_name))
+        m_code_name(std::move(code_name)),
+        m_health_effect(EHealthEffect::NONE)
     {
     }
 
@@ -64,8 +66,19 @@ namespace j_arb::learn_cpp::object_oriented_programming::abstraction::example_i
 
     public: std::string get_code_name() const&& = delete;
 
+    public: virtual void set_health_effect(EHealthEffect in_health_effect)
+    {
+      this->m_health_effect = in_health_effect;
+    }
+
+    public: virtual EHealthEffect get_health_effect() const& noexcept
+    {
+      return this->m_health_effect;
+    }
+
     protected: std::string m_id;
     protected: std::string m_code_name;
+    protected: EHealthEffect m_health_effect;
   };
 
   // inline AbstractCharacter::~AbstractCharacter() = default;

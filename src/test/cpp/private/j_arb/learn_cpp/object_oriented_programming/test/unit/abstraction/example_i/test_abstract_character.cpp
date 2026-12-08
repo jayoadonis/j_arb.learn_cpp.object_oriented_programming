@@ -16,6 +16,18 @@ TEST_CASE("ABSTRACTION EXAMPLE_I TEST_ABSTRACT_CHARACTER", "[unit]")
     
     CHECK(pc1.get_id() == "ID_1");
     CHECK(pc1.get_code_name() == "pc1");
+    CHECK(pc1.get_health_effect() == EHealthEffect::NONE);
+
+    pc1.set_health_effect(EHealthEffect::PHYSICAL);
+
+    CHECK(pc1.get_health_effect() == EHealthEffect::PHYSICAL);
+
+    pc1.set_health_effect(
+      EHealthEffect::MENTAL | EHealthEffect::DEBUFF
+    );
+
+    CHECK(pc1.get_health_effect() == 
+      (EHealthEffect::DEBUFF | EHealthEffect::MENTAL));
   }
 
   SECTION("HEAP_POLYMORPHISM")
