@@ -30,24 +30,28 @@ list(
   FILTER project.SRC_MAIN_CXX_PRIVATE_ENTRYPOINT_SET
   INCLUDE REGEX "${project.REGEX_ENTRYPOINT_FILENAME}")
 set(
-  project.SRC_MAIN_CXX_PRIVATE_SAN_HOOK_SET
-  "${project.SRC_MAIN_CXX_PRIVATE_IMPL_SET}")
+  project.SAN_HOOK_SET
+  "${project.SRC_MAIN_CXX_PUBLIC_HEADER_SET}")
 list(
-  FILTER project.SRC_MAIN_CXX_PRIVATE_SAN_HOOK_SET
-  INCLUDE REGEX ".*/san_hook\\.(cc|cpp|cxx)$")
+  FILTER project.SAN_HOOK_SET
+  INCLUDE REGEX ".*/san_hook\\.(h|hpp|cc|cpp|cxx)$")
 
 list(
   FILTER project.SRC_MAIN_CXX_PRIVATE_IMPL_SET
-  EXCLUDE REGEX "(${project.REGEX_ENTRYPOINT_FILENAME}|.*/san_hook\\.(cc|cpp|cxx)$)")
+  EXCLUDE REGEX "(${project.REGEX_ENTRYPOINT_FILENAME}|.*/san_hook\\.(h|hpp|cc|cpp|cxx)$)")
+list(
+  FILTER project.SRC_MAIN_CXX_PUBLIC_HEADER_SET
+  EXCLUDE REGEX "(${project.REGEX_ENTRYPOINT_FILENAME}|.*/san_hook\\.(h|hpp|cc|cpp|cxx)$)")
 
-add_library(${project.TARGET_BASENAME}_san_hook_obj OBJECT
-  EXCLUDE_FROM_ALL)
-
-if(project.SRC_MAIN_CXX_PRIVATE_SAN_HOOK_SET)
-  target_sources(${project.TARGET_BASENAME}_san_hook_obj
-    PRIVATE
-    ${project.SRC_MAIN_CXX_PRIVATE_SAN_HOOK_SET})
-endif()
+# if(project.SAN_HOOK_SET)
+#   add_library(${project.TARGET_BASENAME}_san_hook_obj INTERFACE
+#     EXCLUDE_FROM_ALL)
+#   target_sources(${project.TARGET_BASENAME}_san_hook_obj
+#     INTERFACE
+#     FILE_SET HEADERS
+#     BASE_DIRS "${project.SRC_MAIN_CXX_DIR}/public"
+#     FILES ${project.SAN_HOOK_SET})
+# endif()
 
 # REM: [x]; resources UTILITY
 add_custom_target(
@@ -392,7 +396,7 @@ if(${project.TARGET_BASENAME_UP}_BUILD_APP)
   target_link_libraries(
     ${project.TARGET_BASENAME}_app
     PRIVATE
-    ${project.TARGET_BASENAME}_san_hook_obj
+    # ${project.TARGET_BASENAME}_san_hook_obj
     ${project.TARGET_BASENAME}_common
     ${project.TARGET_BASENAME}_core)
 

@@ -176,24 +176,43 @@ target_sources(
 target_link_libraries(
   ${project.TARGET_BASENAME}_app_test
   PRIVATE
-  ${project.TARGET_BASENAME}_san_hook_obj
+
+  # ${project.TARGET_BASENAME}_san_hook_obj
   ${project.TARGET_BASENAME}_common
   ${project.TARGET_BASENAME}_core_private_test
   ${project.TARGET_BASENAME}_core
   Catch2::Catch2)
 
+if(TARGET ${project.TARGET_BASENAME}_app_test)
+  enable_target_sanitizers(
+    ${project.TARGET_BASENAME}_app_test ${project.TARGET_BASENAME_UP})
+endif()
+
+get_target_property(_san_regex
+  ${project.TARGET_BASENAME}_app_test SAN_FAIL_REGEX)
+
+set(_san_fail_prop "")
+
+if(_san_regex)
+  set(_san_fail_prop FAIL_REGULAR_EXPRESSION "${_san_regex}")
+endif()
+
 set(project.COMMON_CATCH_DISCOVER_ARGS
 
   # EXTRA_ARGS "--success"
   DISCOVERY_MODE PRE_TEST
-  PROPERTIES
-  DL_PATHS "${project.CXX_COMPILER_DIR}")
+  DL_PATHS "${project.CXX_COMPILER_DIR}"
+
+  # ENVIRONMENT "ASAN_OPTIONS=detect_stack_use_after_return=1:halt_on_error=0:exitcode=1;UBSAN_OPTIONS=halt_on_error=0:print_stacktrace=1:exitcode=1"
+)
 
 # REM: Discovers all visible tests
 catch_discover_tests(
   ${project.TARGET_BASENAME}_app_test
   ADD_TAGS_AS_LABELS
-  ${project.COMMON_CATCH_DISCOVER_ARGS})
+  ${project.COMMON_CATCH_DISCOVER_ARGS}
+  PROPERTIES
+  ${_san_fail_prop})
 
 # REM: Explicitly discovers hidden unit tests
 catch_discover_tests(
@@ -202,7 +221,8 @@ catch_discover_tests(
   TEST_SUFFIX " [hidden_unit]"
   ${project.COMMON_CATCH_DISCOVER_ARGS}
   PROPERTIES
-  LABELS ".unit")
+  LABELS ".unit"
+  ${_san_fail_prop})
 
 # REM: Explicitly discovers hidden integration tests
 catch_discover_tests(
@@ -211,12 +231,11 @@ catch_discover_tests(
   TEST_SUFFIX " [hidden_integration]"
   ${project.COMMON_CATCH_DISCOVER_ARGS}
   PROPERTIES
-  LABELS ".integration")
+  LABELS ".integration"
+  ${_san_fail_prop})
 
-if(TARGET ${project.TARGET_BASENAME}_app_test)
-  enable_target_sanitizers(
-    ${project.TARGET_BASENAME}_app_test ${project.TARGET_BASENAME_UP})
-endif()
+unset(_san_regex)
+unset(_san_fail_prop)
 
 if(WIN32)
   set(_target_app_test
