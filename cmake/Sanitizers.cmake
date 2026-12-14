@@ -1,4 +1,4 @@
-# Sanitizers.cmake
+# REM: Sanitizers.cmake
 include_guard(GLOBAL)
 include(CheckCXXCompilerFlag)
 
@@ -6,97 +6,115 @@ function(enable_target_sanitizers TARGET PREFIX)
   if(NOT TARGET ${TARGET})
     message(FATAL_ERROR "enable_target_sanitizers: no target '${TARGET}'")
   endif()
+
   get_target_property(_imported ${TARGET} IMPORTED)
-  get_target_property(_type     ${TARGET} TYPE)
+  get_target_property(_type ${TARGET} TYPE)
+
   if(_imported OR _type STREQUAL "INTERFACE_LIBRARY")
     return()
   endif()
 
   string(TOUPPER "${PREFIX}" PREFIX)
 
-  # ---- cache vars ----
-  set(${PREFIX}_SAN_MODE         "none"                 CACHE STRING "")
-  set(${PREFIX}_SAN_CONFIGS      "Debug;RelWithDebInfo" CACHE STRING "")
-  set(${PREFIX}_SAN_RECOVER      "OFF"                  CACHE STRING "")
-  set(${PREFIX}_SAN_MAX_ERRORS   "0"                    CACHE STRING "")
+  # REM: ---- cache vars ----
+  set(${PREFIX}_SAN_MODE "none" CACHE STRING "")
+  set(${PREFIX}_SAN_BUILD_TYPES "Debug;RelWithDebInfo" CACHE STRING "")
+  set(${PREFIX}_SAN_RECOVER "OFF" CACHE STRING "")
+  set(${PREFIX}_SAN_MAX_ERRORS "0" CACHE STRING "")
   option(${PREFIX}_SAN_FORCE_STATIC "" OFF)
 
-  # ---- normalize SAN_MODE ----
+  # REM: ---- normalize SAN_MODE ----
   string(TOLOWER "${${PREFIX}_SAN_MODE}" _mode)
   string(REPLACE "," ";" _mode "${_mode}")
   list(REMOVE_DUPLICATES _mode)
+
   if(_mode STREQUAL "" OR _mode STREQUAL "none"
-     OR _mode STREQUAL "off" OR _mode STREQUAL "false")
+    OR _mode STREQUAL "off" OR _mode STREQUAL "false")
     return()
   endif()
+
   foreach(m ${_mode})
     if(NOT m MATCHES "^(address|undefined|thread|memory)$")
       message(FATAL_ERROR "Unknown sanitizer '${m}' (want: address|undefined|thread|memory|none)")
     endif()
   endforeach()
 
-  # ---- mutex: address / thread / memory ----
+  # REM: ---- mutex: address / thread / memory ----
   set(_excl "")
+
   foreach(m address thread memory)
     list(FIND _mode ${m} _i)
+
     if(NOT _i EQUAL -1)
       list(APPEND _excl ${m})
     endif()
   endforeach()
+
   list(LENGTH _excl _n)
+
   if(_n GREATER 1)
     message(FATAL_ERROR "Mutually exclusive: ${_excl}. Pick one of address/thread/memory.")
   endif()
 
-  # ---- normalize SAN_RECOVER ----
+  # REM: ---- normalize SAN_RECOVER ----
   string(TOLOWER "${${PREFIX}_SAN_RECOVER}" _rec)
   string(REPLACE "," ";" _rec "${_rec}")
+
   if(_rec STREQUAL "" OR _rec STREQUAL "off" OR _rec STREQUAL "false")
     set(_rec "")
   elseif(_rec STREQUAL "on" OR _rec STREQUAL "true" OR _rec STREQUAL "all")
     set(_rec "${_mode}")
   endif()
+
   list(REMOVE_ITEM _rec "memory")
+
   foreach(r ${_rec})
     list(FIND _mode ${r} _i)
+
     if(NOT _i EQUAL -1)
-      # ok
+    # REM: ok (ignore)
     else()
       message(FATAL_ERROR "'${r}' in RECOVER but not in SAN_MODE")
     endif()
   endforeach()
 
-  # ---- config genex ----
+  # REM: ---- config genex ----
   set(_cfg "")
-  foreach(c ${${PREFIX}_SAN_CONFIGS})
+
+  foreach(c ${${PREFIX}_SAN_BUILD_TYPES})
     list(APPEND _cfg "$<CONFIG:${c}>")
   endforeach()
+
   list(LENGTH _cfg _n)
+
   if(_n GREATER 1)
     list(JOIN _cfg "," _joined)
     set(_cfg "$<OR:${_joined}>")
   endif()
 
-  # ---- dialect + capability ----
+  # REM: ---- dialect + capability ----
   set(_gnu FALSE)
+
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang"
-     AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+    AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     set(_gnu TRUE)
   endif()
 
-  set(_ok_address   FALSE)
+  set(_ok_address FALSE)
   set(_ok_undefined FALSE)
-  set(_ok_thread    FALSE)
-  set(_ok_memory    FALSE)
+  set(_ok_thread FALSE)
+  set(_ok_memory FALSE)
+
   if(_gnu)
-    set(_ok_address   TRUE)
+    set(_ok_address TRUE)
     set(_ok_undefined TRUE)
-    set(_ok_thread    TRUE)
+    set(_ok_thread TRUE)
+
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
       set(_ok_memory TRUE)
     endif()
-  elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")   # clang-cl
-    set(_ok_address   TRUE)
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang") # REM: clang-cl
+    set(_ok_address TRUE)
     set(_ok_undefined TRUE)
   elseif(MSVC)
     set(_ok_address TRUE)
@@ -106,36 +124,41 @@ function(enable_target_sanitizers TARGET PREFIX)
   endif()
 
   set(_active "")
+
   foreach(m ${_mode})
-    if(m STREQUAL "address"   AND _ok_address)
+    if(m STREQUAL "address" AND _ok_address)
       list(APPEND _active address)
     elseif(m STREQUAL "undefined" AND _ok_undefined)
       list(APPEND _active undefined)
-    elseif(m STREQUAL "thread"    AND _ok_memory)
+    elseif(m STREQUAL "thread" AND _ok_memory)
       list(APPEND _active thread)
-    elseif(m STREQUAL "memory"    AND _ok_memory)
+    elseif(m STREQUAL "memory" AND _ok_memory)
       list(APPEND _active memory)
     else()
       message(WARNING "[${TARGET}] dropping '${m}': unsupported by ${CMAKE_CXX_COMPILER_ID}")
     endif()
   endforeach()
+
   if(NOT _active)
     return()
   endif()
 
-  # ---- callbacks: only when we can *detect* in-process ----
+  # REM: ---- callbacks: only when we can *detect* in-process ----
   set(_callbacks FALSE)
+
+  # REM: In windows it cannot override the needed symbols, because of the windows clang_rt.asan_dynamic DLL, symbols such as; `__asan_on_error()`, `__ubsan_on_report()` and so on.
   if(NOT WIN32 AND _gnu)
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
       set(_callbacks TRUE)
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
-           AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "9")
+      AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "9")
       set(_callbacks TRUE)
     endif()
   endif()
 
   set(_reporter FALSE)
   set(_reporter_int 0)
+
   if(_rec AND _callbacks)
     set(_reporter TRUE)
     set(_reporter_int 1)
@@ -149,10 +172,11 @@ function(enable_target_sanitizers TARGET PREFIX)
       "so CTest fails on sanitizer stderr output.")
   endif()
 
-  # ---- MSVC-style flag sanitization ----
+  # REM: ---- MSVC-style flag sanitization ----
   set(_msvc_style FALSE)
-  if(MSVC OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang"
-              AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC"))
+
+  if(MSVC OR(CMAKE_CXX_COMPILER_ID MATCHES "Clang"
+    AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC"))
     set(_msvc_style TRUE)
   endif()
 
@@ -161,16 +185,17 @@ function(enable_target_sanitizers TARGET PREFIX)
       message(FATAL_ERROR "MSVC 2019 16.9 or newer is required for AddressSanitizer support.")
     endif()
 
-    foreach(cfg ${${PREFIX}_SAN_CONFIGS})
+    foreach(cfg ${${PREFIX}_SAN_BUILD_TYPES})
       string(TOUPPER "${cfg}" CFG)
+
       foreach(_v CMAKE_CXX_FLAGS_${CFG} CMAKE_C_FLAGS_${CFG})
         if(DEFINED ${_v})
           set(_tmp " ${${_v}} ")
           string(REGEX REPLACE "/RTC[1csu]*" "" _tmp "${_tmp}")
-          string(REPLACE "/ZI "  "/Zi " _tmp "${_tmp}")
-          string(REPLACE " /ZI"  " /Zi" _tmp "${_tmp}")
-          string(REPLACE "/GL "  " "    _tmp "${_tmp}")
-          string(REPLACE " /GL"  ""     _tmp "${_tmp}")
+          string(REPLACE "/ZI " "/Zi " _tmp "${_tmp}")
+          string(REPLACE " /ZI" " /Zi" _tmp "${_tmp}")
+          string(REPLACE "/GL " " " _tmp "${_tmp}")
+          string(REPLACE " /GL" "" _tmp "${_tmp}")
 
           if(MSVC AND _active MATCHES "address")
             string(REPLACE "/O2" "/Od" _tmp "${_tmp}")
@@ -184,13 +209,14 @@ function(enable_target_sanitizers TARGET PREFIX)
           set(${_v} "${_clean}" PARENT_SCOPE)
         endif()
       endforeach()
+
       foreach(_v CMAKE_EXE_LINKER_FLAGS_${CFG}
-                 CMAKE_SHARED_LINKER_FLAGS_${CFG}
-                 CMAKE_MODULE_LINKER_FLAGS_${CFG})
+        CMAKE_SHARED_LINKER_FLAGS_${CFG}
+        CMAKE_MODULE_LINKER_FLAGS_${CFG})
         if(DEFINED ${_v})
           set(_tmp " ${${_v}} ")
-          string(REPLACE "/LTCG "  " " _tmp "${_tmp}")
-          string(REPLACE " /LTCG"  ""  _tmp "${_tmp}")
+          string(REPLACE "/LTCG " " " _tmp "${_tmp}")
+          string(REPLACE " /LTCG" "" _tmp "${_tmp}")
           string(STRIP "${_tmp}" _clean)
           set(${_v} "${_clean}" PARENT_SCOPE)
         endif()
@@ -200,19 +226,33 @@ function(enable_target_sanitizers TARGET PREFIX)
     set_target_properties(${TARGET} PROPERTIES INTERPROCEDURAL_OPTIMIZATION FALSE)
   endif()
 
-  # ---- compile / link flags ----
+  # REM: ---- compile / link flags ----
   set(_cflags "")
   set(_lflags "")
 
   if(_gnu)
     list(APPEND _cflags "-fno-omit-frame-pointer" "-g")
+
+    if(NOT _active MATCHES "memory")
+      check_cxx_compiler_flag("-ftrivial-auto-var-init=pattern" _auto_init_ok)
+
+      if(_auto_init_ok)
+        #REM: It fills the uninitialize var with `0xAA...` on integral, while 
+        #REM: at floating point is `0xFF...`. Instead of `0X00` or garbage.
+        #REM: IT will be able to catch or find the anomaly.
+        list(APPEND _cflags "-ftrivial-auto-var-init=pattern")
+      endif()
+    endif()
+
     string(JOIN "," _san_str ${_active})
     set(CMAKE_REQUIRED_FLAGS "-fsanitize=${_san_str}")
     check_cxx_compiler_flag("-fsanitize=${_san_str}" _san_ok)
     unset(CMAKE_REQUIRED_FLAGS)
+
     if(NOT _san_ok)
       message(FATAL_ERROR "${CMAKE_CXX_COMPILER_ID} does not support -fsanitize=${_san_str}")
     endif()
+
     list(APPEND _cflags "-fsanitize=${_san_str}")
     list(APPEND _lflags "-fsanitize=${_san_str}")
 
@@ -220,6 +260,7 @@ function(enable_target_sanitizers TARGET PREFIX)
       string(JOIN "," _rec_str ${_rec})
       list(APPEND _cflags "-fsanitize-recover=${_rec_str}")
     endif()
+
     if(_active MATCHES "undefined" AND NOT _rec MATCHES "undefined")
       list(APPEND _cflags "-fno-sanitize-recover=undefined")
     endif()
@@ -228,16 +269,25 @@ function(enable_target_sanitizers TARGET PREFIX)
       if(_active MATCHES "address")
         list(APPEND _lflags "-static-libasan")
       endif()
+
       if(_active MATCHES "undefined")
         list(APPEND _lflags "-static-libubsan")
       endif()
+
       if(_active MATCHES "thread")
         list(APPEND _lflags "-static-libtsan")
       endif()
     endif()
 
-  elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")   # clang-cl
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang") # REM: clang-cl
     list(APPEND _cflags "/Z7")
+
+    check_cxx_compiler_flag("/clang:-ftrivial-auto-var-init=pattern" _clangcl_auto_init_ok)
+
+    if(_clangcl_auto_init_ok)
+      list(APPEND _cflags "/clang:-ftrivial-auto-var-init=pattern")
+    endif()
+
     string(JOIN "," _san_str ${_active})
     list(APPEND _cflags "-fsanitize=${_san_str}")
     list(APPEND _lflags "-fsanitize=${_san_str}")
@@ -246,6 +296,7 @@ function(enable_target_sanitizers TARGET PREFIX)
       string(JOIN "," _rec_str ${_rec})
       list(APPEND _cflags "-fsanitize-recover=${_rec_str}")
     endif()
+
     if(_active MATCHES "undefined" AND NOT _rec MATCHES "undefined")
       list(APPEND _cflags "-fno-sanitize-recover=undefined")
     endif()
@@ -258,9 +309,11 @@ function(enable_target_sanitizers TARGET PREFIX)
 
   elseif(MSVC)
     check_cxx_compiler_flag("/fsanitize=address" _asan_ok)
+
     if(NOT _asan_ok)
       message(FATAL_ERROR "MSVC lacks /fsanitize=address")
     endif()
+
     list(APPEND _cflags "/fsanitize=address" "/Zi")
     list(APPEND _lflags "/DEBUG" "/INCREMENTAL:NO")
 
@@ -269,36 +322,41 @@ function(enable_target_sanitizers TARGET PREFIX)
       "$<${_cfg}:_DISABLE_VECTOR_ANNOTATION>")
 
     check_cxx_compiler_flag("/fno-sanitize-address-vcasan-lib" _novcasan_ok)
+
     if(_novcasan_ok)
       list(APPEND _cflags "/fno-sanitize-address-vcasan-lib")
     endif()
   endif()
 
-  # ---- hook ----
+  # REM: ---- hook ----
   if(_type STREQUAL "EXECUTABLE" OR _type STREQUAL "SHARED_LIBRARY")
     string(MAKE_C_IDENTIFIER "${TARGET}" _id)
     set(_hook "${CMAKE_CURRENT_BINARY_DIR}/_san_hooks/${_id}/san_hook.cpp")
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/_san_hooks/${_id}")
 
-    set(_asan_halt  1)
+    set(_asan_halt 1)
     set(_ubsan_halt 1)
-    set(_tsan_halt  1)
-    set(_emit_asan  0)
+    set(_tsan_halt 1)
+    set(_emit_asan 0)
     set(_emit_ubsan 0)
-    set(_emit_tsan  0)
+    set(_emit_tsan 0)
+
     foreach(r ${_rec})
       if(r STREQUAL "address")
         set(_asan_halt 0)
+
         if(_reporter)
           set(_emit_asan 1)
         endif()
       elseif(r STREQUAL "undefined")
         set(_ubsan_halt 0)
+
         if(_reporter)
           set(_emit_ubsan 1)
         endif()
       elseif(r STREQUAL "thread")
         set(_tsan_halt 0)
+
         if(_reporter)
           set(_emit_tsan 1)
         endif()
@@ -306,7 +364,7 @@ function(enable_target_sanitizers TARGET PREFIX)
     endforeach()
 
     file(GENERATE OUTPUT "${_hook}" CONTENT [==[
-// Auto-generated by enable_target_sanitizers() --- do not edit.
+//REM: Auto-generated by enable_target_sanitizers() --- do not edit.
 #ifndef SAN_ON
 #  define SAN_ON 0
 #endif
@@ -422,11 +480,37 @@ USED __attribute__((destructor)) static void _fail_on_report() {
   if (san_reported.load(std::memory_order_relaxed)) std::_Exit(1);
 }
 #    endif
-#  endif // SAN_REPORTER
-} // extern "C"
+#  endif //REM: SAN_REPORTER
+} //REM: extern "C"
 #else
 extern "C" void _san_disabled_anchor(void) {}
 #endif
+
+/**
+EXAMPLE FOR CATCH2 V3:
+
+#include <cstdio>
+#include <catch2/catch_session.hpp>
+
+#if defined(SAN_HAS_REPORTER)
+extern "C" int san_hook_was_reported(void);
+#endif
+
+int main(int argc, char* argv[]) {
+    Catch::Session s;
+    if (int rc = s.applyCommandLine(argc, argv); rc) return rc;
+
+    int rc = s.run();
+
+#if defined(SAN_HAS_REPORTER)
+    if (san_hook_was_reported()) {
+        std::fprintf(stderr, "\n[Sanitizers] report(s) emitted; failing run.\n");
+        return 1;
+    }
+#endif
+    return rc;
+}
+*/
 ]==])
 
     target_sources(${TARGET} PRIVATE "${_hook}")
@@ -435,7 +519,7 @@ extern "C" void _san_disabled_anchor(void) {}
       SKIP_PRECOMPILE_HEADERS ON
       SKIP_UNITY_BUILD_INCLUSION ON
       COMPILE_DEFINITIONS
-        "SAN_ON=${_cfg};SAN_REPORTER=${_reporter_int};SAN_MAX_ERRORS=${${PREFIX}_SAN_MAX_ERRORS};SAN_ASAN_HALT=${_asan_halt};SAN_UBSAN_HALT=${_ubsan_halt};SAN_TSAN_HALT=${_tsan_halt};SAN_EMIT_ASAN=${_emit_asan};SAN_EMIT_UBSAN=${_emit_ubsan};SAN_EMIT_TSAN=${_emit_tsan}")
+      "SAN_ON=${_cfg};SAN_REPORTER=${_reporter_int};SAN_MAX_ERRORS=${${PREFIX}_SAN_MAX_ERRORS};SAN_ASAN_HALT=${_asan_halt};SAN_UBSAN_HALT=${_ubsan_halt};SAN_TSAN_HALT=${_tsan_halt};SAN_EMIT_ASAN=${_emit_asan};SAN_EMIT_UBSAN=${_emit_ubsan};SAN_EMIT_TSAN=${_emit_tsan}")
 
     if(_reporter)
       target_compile_definitions(${TARGET} PUBLIC
@@ -446,30 +530,36 @@ extern "C" void _san_disabled_anchor(void) {}
       foreach(s asan lsan ubsan tsan msan)
         list(APPEND _lflags "-Wl,-u,___${s}_default_options")
       endforeach()
+
       if(_reporter)
         foreach(s ubsan tsan)
           list(APPEND _lflags "-Wl,-u,___${s}_on_report")
         endforeach()
+
         list(APPEND _lflags "-Wl,-u,___asan_on_error")
       endif()
     elseif(UNIX)
       list(APPEND _lflags "-Wl,--export-dynamic")
+
       foreach(s asan lsan ubsan tsan msan)
         list(APPEND _lflags "-Wl,-u,__${s}_default_options")
       endforeach()
+
       if(_reporter)
         foreach(s ubsan tsan)
           list(APPEND _lflags "-Wl,-u,__${s}_on_report")
         endforeach()
+
         list(APPEND _lflags "-Wl,-u,__asan_on_error")
       endif()
     endif()
   endif()
 
-  # ---- apply ----
+  # REM: ---- apply ----
   if(_cflags)
     target_compile_options(${TARGET} PRIVATE "$<${_cfg}:${_cflags}>")
   endif()
+
   if(_lflags)
     target_link_options(${TARGET} PRIVATE "$<${_cfg}:${_lflags}>")
   endif()
@@ -477,7 +567,31 @@ extern "C" void _san_disabled_anchor(void) {}
   set_target_properties(${TARGET} PROPERTIES
     SAN_FAIL_REGEX "ERROR: AddressSanitizer|ERROR: LeakSanitizer|WARNING: ThreadSanitizer|ERROR: MemorySanitizer|runtime error:")
 
+  #[[ Don't forget at the test config; example Catch2 v3;
+  
+    if(TARGET ${project.TARGET_BASENAME}_app_test)
+      enable_target_sanitizers(
+        ${project.TARGET_BASENAME}_app_test ${project.TARGET_BASENAME_UP})
+    endif()
+
+    get_target_property(_san_regex
+      ${project.TARGET_BASENAME}_app_test SAN_FAIL_REGEX)
+
+    set(_san_fail_prop "")
+
+    if(_san_regex)
+      set(_san_fail_prop FAIL_REGULAR_EXPRESSION "${_san_regex}")
+    endif()
+
+    catch_discover_tests(
+      ...
+      PROPERTIES
+      ${_san_fail_prop})
+
+    unset(_san_regex)
+    unset(_san_fail_prop)
+  ]]
   message(STATUS
     "${TARGET}: sanitizers=[${_active}] recover=[${_rec}] "
-    "inproc_report=${_reporter} configs=[${${PREFIX}_SAN_CONFIGS}]")
+    "inproc_report=${_reporter} configs=[${${PREFIX}_SAN_BUILD_TYPES}]")
 endfunction()
