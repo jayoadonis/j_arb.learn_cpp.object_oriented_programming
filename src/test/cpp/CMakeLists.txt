@@ -1,6 +1,7 @@
 include(FetchContent)
 
 find_package(Catch2 3.16.0 QUIET)
+find_package(Boost REQUIRED)
 
 if(Catch2_FOUND AND NOT ${project.TARGET_BASENAME_UP}_FETCHCONTENT)
   message(STATUS "::: Catch2 3.16.0 found locally")
@@ -178,6 +179,7 @@ target_link_libraries(
   PRIVATE
 
   # ${project.TARGET_BASENAME}_san_hook_obj
+  Boost::headers
   ${project.TARGET_BASENAME}_common
   ${project.TARGET_BASENAME}_core_private_test
   ${project.TARGET_BASENAME}_core

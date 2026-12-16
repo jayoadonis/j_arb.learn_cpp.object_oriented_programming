@@ -47,6 +47,7 @@ class ObjectOrientedProgramming(ConanFile):
             del self.options.fPIC
 
     def configure(self):
+        # self.options["boost/*"].header_only = True
         # REM: HHO and shared are mutually exclusive.
         if self.options.header_only:
             if self.options.get_safe("shared"):
@@ -134,6 +135,7 @@ class ObjectOrientedProgramming(ConanFile):
         tc.generate()
 
     def requirements(self):
+        self.requires("boost/1.91.0", options={"header_only": True})
         pass
 
     def build_requirements(self):
@@ -206,7 +208,7 @@ class ObjectOrientedProgramming(ConanFile):
             self.cpp_info.libs = []
             # REM: Hybrid: headers AND implementation sources are shipped.
             self.cpp_info.includedirs = ["include", "src"]
-            self.cpp_info.resdirs = ["share"]
+            self.cpp_info.resdirs = ["share"] #REM: TODO 
             return
 
         # REM: STATIC / SHARED: canonical, version-agnostic basename.

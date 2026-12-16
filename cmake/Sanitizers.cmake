@@ -191,6 +191,8 @@ function(enable_target_sanitizers TARGET PREFIX)
       foreach(_v CMAKE_CXX_FLAGS_${CFG} CMAKE_C_FLAGS_${CFG})
         if(DEFINED ${_v})
           set(_tmp " ${${_v}} ")
+
+          # REM: It prevent hard compiler and linker crashes (D8016 and LNK2038) because MSVC's ASan strictly rejects incompatible stack intrumentation, Edit-and-Continue padding, and link-time code generation.
           string(REGEX REPLACE "/RTC[1csu]*" "" _tmp "${_tmp}")
           string(REPLACE "/ZI " "/Zi " _tmp "${_tmp}")
           string(REPLACE " /ZI" " /Zi" _tmp "${_tmp}")
@@ -198,6 +200,7 @@ function(enable_target_sanitizers TARGET PREFIX)
           string(REPLACE " /GL" "" _tmp "${_tmp}")
 
           if(MSVC AND _active MATCHES "address")
+            # REM: /Ob0 prevents symbol/stack-trace confusion, and /Od prevents the optmizer from optimizing away the memory accesses, where ASan is trying to inspect.
             string(REPLACE "/O2" "/Od" _tmp "${_tmp}")
             string(REPLACE "/O1" "/Od" _tmp "${_tmp}")
             string(REPLACE "/Ob2" "/Ob0" _tmp "${_tmp}")
@@ -210,6 +213,7 @@ function(enable_target_sanitizers TARGET PREFIX)
         endif()
       endforeach()
 
+      # REM: It prevent hard linker crashes with link-time code generation
       foreach(_v CMAKE_EXE_LINKER_FLAGS_${CFG}
         CMAKE_SHARED_LINKER_FLAGS_${CFG}
         CMAKE_MODULE_LINKER_FLAGS_${CFG})
@@ -222,9 +226,13 @@ function(enable_target_sanitizers TARGET PREFIX)
         endif()
       endforeach()
     endforeach()
-
-    set_target_properties(${TARGET} PROPERTIES INTERPROCEDURAL_OPTIMIZATION FALSE)
   endif()
+
+  # REM: Compiler-independent: disable IPO/LTO for sanitizer targets.
+  # REM: LTO/IPO is incompatible with sanitizer instrumentation across all
+  # REM: compilers (MSVC, clang-cl, GCC, Clang) and can cause link failures
+  # REM: or dropped reports.
+  set_target_properties(${TARGET} PROPERTIES INTERPROCEDURAL_OPTIMIZATION FALSE)
 
   # REM: ---- compile / link flags ----
   set(_cflags "")
@@ -237,9 +245,8 @@ function(enable_target_sanitizers TARGET PREFIX)
       check_cxx_compiler_flag("-ftrivial-auto-var-init=pattern" _auto_init_ok)
 
       if(_auto_init_ok)
-        #REM: It fills the uninitialize var with `0xAA...` on integral, while 
-        #REM: at floating point is `0xFF...`. Instead of `0X00` or garbage.
-        #REM: IT will be able to catch or find the anomaly.
+        # REM: Filled those uninitialized trivial variable with `0xAA...` $(170)_10$ or `0xFF...` or `0xFE...`
+        # REM: It will be able to catch or find the anomaly.
         list(APPEND _cflags "-ftrivial-auto-var-init=pattern")
       endif()
     endif()
@@ -279,12 +286,18 @@ function(enable_target_sanitizers TARGET PREFIX)
       endif()
     endif()
 
+    # REM: -O1 keeps useful stack traces and avoids the severe slowdown of -O0.
+    # REM: -fno-lto disables LTO explicitly in case a global -flto leaks in.
+    list(APPEND _cflags "-O1" "-fno-lto")
+    list(APPEND _lflags "-fno-lto")
+
   elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang") # REM: clang-cl
-    list(APPEND _cflags "/Z7")
+    list(APPEND _cflags "/Z7" "/clang:-fno-omit-frame-pointer")
 
     check_cxx_compiler_flag("/clang:-ftrivial-auto-var-init=pattern" _clangcl_auto_init_ok)
 
     if(_clangcl_auto_init_ok)
+      # REM: Filled those uninitialized trivial variable with `0xAA...` $(170)_10$ or `0xFF...` or `0xFE...`
       list(APPEND _cflags "/clang:-ftrivial-auto-var-init=pattern")
     endif()
 
@@ -305,7 +318,18 @@ function(enable_target_sanitizers TARGET PREFIX)
       target_compile_definitions(${TARGET} PRIVATE
         "$<${_cfg}:_DISABLE_STRING_ANNOTATION>"
         "$<${_cfg}:_DISABLE_VECTOR_ANNOTATION>")
+
+      # REM: clang-cl ASan: -O1 can eliminate instrumented loads (e.g. dead-load
+      # REM: elimination of `*dangling_ptr` when the result is unused), so ASan
+      # REM: never sees the access. Force -O0 for reliable ASan instrumentation.
+      list(APPEND _cflags "/clang:-O0" "/clang:-fno-lto")
+    else()
+      # REM: UBSan-only builds are fine at -O1.
+      list(APPEND _cflags "/clang:-O1" "/clang:-fno-lto")
     endif()
+
+    # REM: Link side: also disable LTO regardless of compile-side optimization.
+    list(APPEND _lflags "/clang:-fno-lto")
 
   elseif(MSVC)
     check_cxx_compiler_flag("/fsanitize=address" _asan_ok)
@@ -564,11 +588,18 @@ int main(int argc, char* argv[]) {
     target_link_options(${TARGET} PRIVATE "$<${_cfg}:${_lflags}>")
   endif()
 
+  # REM: On Windows + sanitizers, disable Catch2's SEH handler so ASan's
+  # REM: exception handler is the one that sees access violations. Without
+  # REM: this, Catch2 can swallow the SEH exception before ASan reports.
+  if(WIN32 AND _active MATCHES "address")
+    target_compile_definitions(${TARGET} PRIVATE CATCH_CONFIG_NO_WINDOWS_SEH)
+  endif()
+
   set_target_properties(${TARGET} PROPERTIES
     SAN_FAIL_REGEX "ERROR: AddressSanitizer|ERROR: LeakSanitizer|WARNING: ThreadSanitizer|ERROR: MemorySanitizer|runtime error:")
 
   #[[ Don't forget at the test config; example Catch2 v3;
-  
+
     if(TARGET ${project.TARGET_BASENAME}_app_test)
       enable_target_sanitizers(
         ${project.TARGET_BASENAME}_app_test ${project.TARGET_BASENAME_UP})

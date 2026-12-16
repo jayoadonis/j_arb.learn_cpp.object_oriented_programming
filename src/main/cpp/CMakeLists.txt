@@ -1,3 +1,5 @@
+find_package(Boost REQUIRED)
+
 file(GLOB_RECURSE
   project.SRC_MAIN_CXX_PRIVATE_IMPL_SET
   CONFIGURE_DEPENDS
@@ -171,6 +173,7 @@ if(${project.TARGET_BASENAME_UP}_BUILD_HHO)
   target_link_libraries(
     ${project.TARGET_BASENAME}_core
     INTERFACE
+    Boost::headers
     $<BUILD_INTERFACE:${project.TARGET_BASENAME}_common>
     ${project.TARGET_BASENAME}_core_private
     ${project.TARGET_BASENAME}_core_public)
