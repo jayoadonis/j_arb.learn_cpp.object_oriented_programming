@@ -212,7 +212,7 @@ ctest --preset conan-x86_64-windows-msvc-vs-debug `
 conan install . `
     --build missing `
     -pr conan/profile/native/x86_64-win-llvm_ucrt-ninja_mc.ini `
-    -s build_type=RelWithDebInfo
+    -s "&:build_type=RelWithDebInfo"
 ```
 
 #### 1.6.3. Conan + Preset; MinGW | MSYS64 ucrt64 [ToC](#table-of-content)
@@ -221,7 +221,7 @@ conan install . `
 conan install . `
     --build missing `
     -pr conan/profile/native/x86_64-win-gnu_ucrt-ninja_mc.ini `
-    -s build_type=RelWithDebInfo
+    -s "&:build_type=RelWithDebInfo"
 ```
 
 ### 2. Flappy Path [^ToC](#table-of-content)

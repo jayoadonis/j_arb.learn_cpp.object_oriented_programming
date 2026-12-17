@@ -5,14 +5,13 @@ from conan.errors import ConanInvalidConfiguration
 from conan.tools.cmake import CMake, CMakeToolchain, CMakeDeps, cmake_layout
 from conan.tools.files import copy
 
-
 class ObjectOrientedProgramming(ConanFile):
     name = "object_oriented_programming"
     version = "0.1.0"
     settings = "os", "arch", "compiler", "build_type"
     package_type = "library"
 
-    _CMAKE_PROJECT_OPTION_PREFIX = name.upper()
+    _PREFIX_UP = name.upper()
 
     _PROJECT_OUTPUT_NAME = name.lower()
 
@@ -94,7 +93,7 @@ class ObjectOrientedProgramming(ConanFile):
         os_name = self._normalized(self.settings.get_safe("os") or "unknown")
         arch = self._normalized(self.settings.get_safe("arch") or "unknown")
 
-        default_folder = f"out/build/{arch}-{os_name}-{generator}-{compiler}"
+        default_folder = f"out/build/{arch}-{os_name}-{compiler}-{generator}"
         build_folder = self.conf.get(
             "tools.cmake.cmake_layout:build_folder",
             default=default_folder,
@@ -117,7 +116,7 @@ class ObjectOrientedProgramming(ConanFile):
         skip_test = self.conf.get(
             "tools.build:skip_test", default=False, check_type=bool
         )
-        p = self._CMAKE_PROJECT_OPTION_PREFIX
+        p = self._PREFIX_UP
 
         # REM: Map Conan options -> your existing CMake option cache variables.
         tc.variables[f"{p}_BUILD_APP"] = bool(self.options.with_app)
@@ -195,7 +194,7 @@ class ObjectOrientedProgramming(ConanFile):
         # REM: consumer side (find_package + target_link_libraries). The shipped
         # REM: `*-config.cmake` files in the package are an ADDITIONAL fallback
         # REM: for plain-CMake consumers who put the package folder on
-        # REM: CMAKE_PREFIX_PATH - no `cmake_find_mode` override needed.
+        # REM: CMAKE_PREFIX_UP_PATH - no `cmake_find_mode` override needed.
         self.cpp_info.set_property(
             "cmake_file_name", f"j_arb.learn_cpp.{_PROJECT_OUTPUT_NAME}"
         )
@@ -220,7 +219,7 @@ class ObjectOrientedProgramming(ConanFile):
         if self.settings.os == "Windows" and self.options.shared:
             self.cpp_info.bindirs = ["bin"]
 
-    def parse_sanitizers(san_raw, allowed):
+    def _parse_sanitizers(san_raw, allowed):
         if not san_raw:
             return set()
 
